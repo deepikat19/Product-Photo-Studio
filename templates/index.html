@@ -1,0 +1,577 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Product Photo Studio</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+            background: #f5f6fa;
+            color: #222;
+        }
+
+        .container {
+            max-width: 650px;
+            margin: auto;
+            padding: 30px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 3px 15px rgba(0,0,0,0.08);
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        form {
+            margin-top: 25px;
+        }
+
+        label {
+            font-weight: 600;
+        }
+
+        select, input[type="file"] {
+            width: 100%;
+            padding: 10px;
+            box-sizing: border-box;
+            margin-top: 8px;
+        }
+
+        .field {
+            margin-bottom: 22px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            background: #263b80;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        button:disabled {
+            background: #888;
+            cursor: not-allowed;
+        }
+
+        #status {
+            display: none;
+            margin-top: 20px;
+            padding: 14px;
+            border-radius: 6px;
+        }
+
+        .success {
+            display: block !important;
+            background: #e3f8e8;
+            color: #17652c;
+        }
+
+        .error {
+            display: block !important;
+            background: #ffe7e7;
+            color: #a32020;
+        }
+
+        .loading {
+            display: block !important;
+            background: #e8edff;
+            color: #263b80;
+        }
+
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-row input {
+            width: auto;
+        }
+
+        #progressSection {
+            display: none;
+            margin-top: 20px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: #e5e5e5;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        #progressFill {
+            height: 100%;
+            width: 0%;
+            background: #263b80;
+            transition: width 0.3s;
+        }
+
+        #imageResults {
+            margin-top: 15px;
+            padding-left: 20px;
+            line-height: 1.8;
+        }
+
+        .hint {
+            color: #666;
+            font-size: 13px;
+            margin-top: 6px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Product Photo Studio</h1>
+
+    <h2>AI Background Studio</h2>
+
+    <p>Upload your product images and customize their appearance.</p>
+
+    <form id="uploadForm">
+
+        <div class="field">
+
+            <label>Select Product Images:</label>
+
+            <input type="file"
+                   name="product_images"
+                   id="product_image"
+                   accept="image/png,image/jpeg"
+                   multiple
+                   required>
+
+            <p class="hint">
+                Select up to 20 PNG or JPEG images. Maximum total size: 200 MB.
+            </p>
+
+            <p id="selectedCount" class="hint">
+                No images selected.
+            </p>
+
+        </div>
+
+        <div class="field">
+
+            <label>Choose Background Type:</label>
+
+            <select name="background_style"
+                    id="background_style">
+
+                <option value="solid">Solid Colour Background</option>
+                <option value="studio">Professional Studio Background</option>
+
+            </select>
+
+        </div>
+
+        <div class="field" id="color_section">
+
+            <label>Choose Background Colour:</label>
+
+            <select name="background_color"
+                    id="background_color">
+
+                <option value="white">Pure White</option>
+                <option value="beige">Beige</option>
+                <option value="grey">Light Grey</option>
+                <option value="blue">Soft Blue</option>
+
+            </select>
+
+        </div>
+
+        <div class="field">
+
+            <label class="checkbox-row">
+
+                <input type="checkbox" name="add_shadow">
+
+                Add Soft Shadow
+
+            </label>
+
+        </div>
+
+        <div class="field">
+
+            <label>Select Aspect Ratio:</label>
+
+            <select name="aspect_ratio">
+
+                <option value="square">Square (1:1)</option>
+                <option value="portrait">Portrait (4:5)</option>
+
+            </select>
+
+        </div>
+
+        <div class="field">
+
+            <label>Select Image Resolution:</label>
+
+            <select name="resolution">
+
+                <option value="standard">Standard (800px)</option>
+                <option value="high">High Resolution (1600px)</option>
+
+            </select>
+
+        </div>
+
+        <button type="submit" id="generateButton">
+            Generate Product Images
+        </button>
+
+    </form>
+
+    <div id="progressSection">
+
+        <strong id="progressText">Preparing images...</strong>
+
+        <div class="progress-bar">
+            <div id="progressFill"></div>
+        </div>
+
+        <ul id="imageResults"></ul>
+
+    </div>
+
+    <div id="status" role="status" aria-live="polite"></div>
+
+</div>
+
+
+<script>
+
+    const uploadForm =
+        document.getElementById("uploadForm");
+
+    const fileInput =
+        document.getElementById("product_image");
+
+    const backgroundStyle =
+        document.getElementById("background_style");
+
+    const backgroundColor =
+        document.getElementById("background_color");
+
+    const colorSection =
+        document.getElementById("color_section");
+
+    const generateButton =
+        document.getElementById("generateButton");
+
+    const statusBox =
+        document.getElementById("status");
+
+    const progressSection =
+        document.getElementById("progressSection");
+
+    const progressFill =
+        document.getElementById("progressFill");
+
+    const progressText =
+        document.getElementById("progressText");
+
+    const imageResults =
+        document.getElementById("imageResults");
+
+    const selectedCount =
+        document.getElementById("selectedCount");
+
+
+    // Show colour options only for solid background
+
+    function updateBackgroundOptions() {
+
+        if (backgroundStyle.value === "studio") {
+
+            colorSection.style.display = "none";
+            backgroundColor.disabled = true;
+
+        } else {
+
+            colorSection.style.display = "block";
+            backgroundColor.disabled = false;
+
+        }
+
+    }
+
+    backgroundStyle.addEventListener(
+        "change",
+        updateBackgroundOptions
+    );
+
+    updateBackgroundOptions();
+
+
+    // Display selected image count
+
+    fileInput.addEventListener("change", function() {
+
+        const count = fileInput.files.length;
+
+        selectedCount.textContent =
+            count + " image(s) selected.";
+
+        if (count > 20) {
+
+            showStatus(
+                "You can select a maximum of 20 images.",
+                "error"
+            );
+
+        } else {
+
+            statusBox.style.display = "none";
+
+        }
+
+    });
+
+
+    // Display status messages
+
+    function showStatus(message, type) {
+
+        statusBox.className = type;
+        statusBox.textContent = message;
+
+    }
+
+
+    // Update progress
+
+    function updateProgress(current, total) {
+
+        const percentage =
+            Math.round((current / total) * 100);
+
+        progressFill.style.width =
+            percentage + "%";
+
+        progressText.textContent =
+            "Processing images: " + current + " / " + total;
+
+    }
+
+
+    // Batch image upload
+
+    uploadForm.addEventListener("submit", async function(event) {
+
+        event.preventDefault();
+
+        const files = fileInput.files;
+
+        if (files.length === 0) {
+
+            showStatus(
+                "Please select at least one image.",
+                "error"
+            );
+
+            return;
+
+        }
+
+        if (files.length > 20) {
+
+            showStatus(
+                "Maximum 20 images are allowed.",
+                "error"
+            );
+
+            return;
+
+        }
+
+        const allowedTypes = [
+            "image/png",
+            "image/jpeg"
+        ];
+
+        let totalSize = 0;
+
+        for (const file of files) {
+
+            totalSize += file.size;
+
+            if (!allowedTypes.includes(file.type)) {
+
+                showStatus(
+                    file.name + " is not a valid PNG or JPEG image.",
+                    "error"
+                );
+
+                return;
+
+            }
+
+        }
+
+        if (totalSize > 200 * 1024 * 1024) {
+
+            showStatus(
+                "Total upload size must not exceed 200 MB.",
+                "error"
+            );
+
+            return;
+
+        }
+
+        const formData = new FormData(uploadForm);
+
+        generateButton.disabled = true;
+
+        generateButton.textContent = "Processing...";
+
+        progressSection.style.display = "block";
+
+        progressFill.style.width = "0%";
+
+        imageResults.innerHTML = "";
+
+        showStatus(
+            "Your images are being processed. Please wait...",
+            "loading"
+        );
+
+        updateProgress(0, files.length);
+
+        // Show client-side progress while the server processes
+        // the complete batch. Exact per-image results arrive later.
+
+        let completed = false;
+
+        const progressTimer = setInterval(function() {
+
+            if (!completed) {
+
+                const currentWidth =
+                    parseFloat(progressFill.style.width) || 0;
+
+                if (currentWidth < 90) {
+
+                    progressFill.style.width =
+                        Math.min(currentWidth + 2, 90) + "%";
+
+                }
+
+            }
+
+        }, 500);
+
+        try {
+
+            const response = await fetch("/upload", {
+                method: "POST",
+                body: formData
+            });
+
+            if (!response.ok) {
+
+                const errorMessage = await response.text();
+
+                throw new Error(errorMessage);
+
+            }
+
+            const contentType =
+                response.headers.get("content-type") || "";
+
+            if (!contentType.includes("application/zip")) {
+
+                throw new Error(
+                    "The server did not return a valid ZIP file."
+                );
+
+            }
+
+            const zipBlob = await response.blob();
+
+            const downloadUrl =
+                URL.createObjectURL(zipBlob);
+
+            const link = document.createElement("a");
+
+            link.href = downloadUrl;
+
+            link.download = "product_images_batch.zip";
+
+            document.body.appendChild(link);
+
+            link.click();
+
+            link.remove();
+
+            URL.revokeObjectURL(downloadUrl);
+
+            completed = true;
+
+            progressFill.style.width = "100%";
+
+            progressText.textContent =
+                "Batch processing completed!";
+
+            for (const file of files) {
+
+                const item = document.createElement("li");
+
+                item.textContent =
+                    file.name + " — Check processing_report.txt for result.";
+
+                imageResults.appendChild(item);
+
+            }
+
+            showStatus(
+                "Success! Your batch ZIP file has been downloaded. Check processing_report.txt for individual results.",
+                "success"
+            );
+
+        } catch (error) {
+
+            console.error("Batch upload error:", error);
+
+            showStatus(
+                error.message || "Something went wrong.",
+                "error"
+            );
+
+        } finally {
+
+            clearInterval(progressTimer);
+
+            generateButton.disabled = false;
+
+            generateButton.textContent =
+                "Generate Product Images";
+
+        }
+
+    });
+
+</script>
+
+</body>
+</html>
